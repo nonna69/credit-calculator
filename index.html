@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a5fb4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Кредитный калькулятор</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:#f0f4f8; color:#1c2b3a; padding-bottom:30px;
+  }
+  header {
+    background:linear-gradient(135deg,#1a5fb4,#2e7dd1);
+    color:#fff; padding:18px 16px 14px; position:sticky; top:0; z-index:10;
+    box-shadow:0 2px 10px rgba(26,95,180,.3);
+  }
+  header h1 { font-size:1.15rem; font-weight:600; }
+  header p { font-size:.75rem; opacity:.85; margin-top:2px; }
+  .card {
+    background:#fff; border-radius:14px; margin:14px 12px; padding:16px;
+    box-shadow:0 1px 4px rgba(28,43,58,.08);
+  }
+  .row { margin-bottom:18px; }
+  .row:last-child { margin-bottom:0; }
+  .lbl { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .lbl span:first-child { font-size:.85rem; font-weight:600; color:#3c556e; }
+  .lbl .val { font-size:1.05rem; font-weight:700; color:#1a5fb4; font-variant-numeric:tabular-nums; }
+  input[type=range] {
+    -webkit-appearance:none; appearance:none; width:100%; height:36px; background:transparent;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height:6px; border-radius:3px;
+    background:linear-gradient(to right,#1a5fb4 var(--fill,50%),#dce6f0 var(--fill,50%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance:none; width:26px; height:26px; border-radius:50%;
+    background:#fff; border:3px solid #1a5fb4; margin-top:-10px;
+    box-shadow:0 2px 6px rgba(26,95,180,.4);
+  }
+  input[type=range]::-moz-range-track { height:6px; border-radius:3px; background:#dce6f0; }
+  input[type=range]::-moz-range-progress { height:6px; border-radius:3px; background:#1a5fb4; }
+  input[type=range]::-moz-range-thumb {
+    width:22px; height:22px; border-radius:50%; background:#fff; border:3px solid #1a5fb4;
+  }
+  .num-input {
+    width:100%; font-size:1.25rem; font-weight:700; color:#1a5fb4;
+    border:none; border-bottom:2px solid #dce6f0; padding:4px 2px;
+    background:transparent; font-variant-numeric:tabular-nums; text-align:right;
+  }
+  .num-input:focus { outline:none; border-bottom-color:#1a5fb4; }
+  .seg { display:flex; background:#e8eef5; border-radius:10px; padding:3px; }
+  .seg button {
+    flex:1; border:none; background:transparent; padding:9px 4px; border-radius:8px;
+    font-size:.82rem; font-weight:600; color:#5a7186; transition:.15s;
+  }
+  .seg button.on { background:#1a5fb4; color:#fff; box-shadow:0 2px 5px rgba(26,95,180,.35); }
+  .seg button small { display:block; font-weight:400; font-size:.68rem; margin-top:2px; opacity:.85; }
+  .res-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .res { background:#f4f8fc; border-radius:12px; padding:12px 10px; text-align:center; }
+  .res .cap { font-size:.72rem; color:#5a7186; margin-bottom:4px; }
+  .res .num { font-size:1.18rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .res.a .num { color:#1a5fb4; }
+  .res.b .num { color:#0f8a5f; }
+  .res.r .num { color:#c0392b; }
+  .res.tot { grid-column:1 / -1; background:#eef4fb; }
+  .res.tot .num { font-size:1.35rem; }
+  .diff-band {
+    margin-top:12px; padding:12px 14px; border-radius:12px; font-size:.88rem; line-height:1.5;
+    background:#fff7ec; border-left:4px solid #e67e22;
+  }
+  .diff-band b { color:#c0392b; }
+  canvas { width:100%; height:180px; display:block; }
+  .legend { display:flex; gap:14px; justify-content:center; margin-top:8px; font-size:.72rem; color:#5a7186; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:middle; }
+  .note { font-size:.72rem; color:#8296a8; line-height:1.45; margin-top:10px; }
+  h2 { font-size:.92rem; font-weight:700; color:#1c2b3a; margin-bottom:12px; }
+  table.pay { width:100%; border-collapse:collapse; font-size:.72rem; }
+  table.pay th { color:#5a7186; font-weight:600; text-align:right; padding:6px 4px; border-bottom:1.5px solid #dce6f0; font-size:.68rem; }
+  table.pay th:first-child, table.pay td:first-child { text-align:left; }
+  table.pay td { padding:6px 4px; text-align:right; border-bottom:1px solid #eef2f6; font-variant-numeric:tabular-nums; }
+  table.pay tr.toggle-collapsed td { display:none; }
+  .show-more {
+    display:block; width:100%; margin-top:10px; padding:10px; border:none; border-radius:10px;
+    background:#e8eef5; color:#1a5fb4; font-weight:600; font-size:.8rem;
+  }
+  details { margin-top:4px; }
+  details summary { font-size:.82rem; color:#1a5fb4; font-weight:600; padding:6px 0; cursor:pointer; }
+  details p { font-size:.78rem; color:#5a7186; line-height:1.5; margin:6px 0 0; }
+  details .formula { font-family:Georgia,serif; font-size:.85rem; background:#f4f8fc; padding:8px 10px; border-radius:8px; margin-top:6px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💳 Кредитный калькулятор</h1>
+  <p>Аннуитет vs дифференцированный платёж</p>
+</header>
+
+<div class="card">
+  <h2>Параметры кредита</h2>
+  <div class="row">
+    <div class="lbl"><span>Сумма кредита, ₽</span></div>
+    <input class="num-input" id="s" type="text" inputmode="numeric" value="3 000 000">
+  </div>
+  <div class="row">
+    <div class="lbl"><span>Срок</span><span class="val" id="yearsV">15 лет</span></div>
+    <input type="range" id="years" min="1" max="30" value="15">
+  </div>
+  <div class="row">
+    <div class="lbl"><span>Ставка в год</span><span class="val" id="rateV">12 %</span></div>
+    <input type="range" id="rate" min="0.1" max="30" step="0.1" value="12">
+  </div>
+  <div class="row">
+    <div class="lbl"><span>Показать расчёт для</span></div>
+    <div class="seg">
+      <button id="btnA" class="on" onclick="setMode('a')">Аннуитетный<small>равные платежи</small></button>
+      <button id="btnD" onclick="setMode('d')">Дифференцированный<small>с каждым месяцем меньше</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Результаты расчёта</h2>
+  <div class="res-grid">
+    <div class="res a"><div class="cap">Платёж в месяц</div><div class="num" id="p1">—</div><div class="cap" id="p2"></div></div>
+    <div class="res b"><div class="cap" id="p3cap">Последний платёж</div><div class="num" id="p3">—</div><div class="cap" id="p4"></div></div>
+    <div class="res r"><div class="cap">Переплата (все проценты)</div><div class="num" id="ov">—</div></div>
+    <div class="res"><div class="cap">Всего заплатите банку</div><div class="num" id="tot2">—</div></div>
+    <div class="res tot"><div class="cap" id="savecap">Если выбрать дифференцированную схему — сэкономите</div><div class="num" id="save">—</div></div>
+  </div>
+  <div class="diff-band" id="why"></div>
+</div>
+
+<div class="card">
+  <h2>Платёж по месяцам</h2>
+  <canvas id="chart" width="640" height="360"></canvas>
+  <div class="legend">
+    <span><i style="background:#1a5fb4"></i>Платёж</span>
+    <span><i style="background:#9fc3ec"></i>Из них проценты</span>
+  </div>
+  <details>
+    <summary>Как читать график?</summary>
+    <p>Тёмный столбик — ваш платёж в этом месяце, светлая часть внутри — деньги, которые ушли банку только на проценты. У аннуитета высота столбиков не меняется, у дифференцированной схемы — снижается, а «просвет» света внутри растёт: всё меньше уходит на проценты, всё больше — на погашение самого долга.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h2>График платежей (первые годы и итог)</h2>
+  <div style="overflow-x:auto">
+  <table class="pay">
+    <thead><tr><th>Месяц</th><th>Платёж</th><th>Проценты</th><th>Погашение долга</th><th>Остаток долга</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  </div>
+  <button class="show-more" id="more" onclick="showMore()">Показать ещё год ▾</button>
+  <details>
+    <summary>Формулы, по которым всё считается</summary>
+    <p>Месячная ставка: <b>i = годовая ставка / 12</b>. Число месяцев: <b>n = годы × 12</b>.</p>
+    <div class="formula">Аннуитет: A = S · i · (1+i)ⁿ / ((1+i)ⁿ − 1)</div>
+    <p>Каждый месяц платёж одинаковый, но внутри него доля процентов уменьшается, а доля погашения долга растёт.</p>
+    <div class="formula">Дифференцированный: P<sub>k</sub> = S/n + (S − (k−1)·S/n) · i</div>
+    <p>Долг гасится равными частями, поэтому проценты каждый месяц меньше. Полная переплата: D = S·i·(n+1)/2.</p>
+  </details>
+  <p class="note">Расчёт — учебный (модельный): банки могут включать страховки, комиссии и округление платежей. Реальные условия проверяйте в договоре.</p>
+</div>
+
+<script>
+var fmt = function(x){
+  x = Math.round(x);
+  return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ') + ' ₽';
+};
+var sNum = 3000000, years = 15, rate = 12, mode = 'a', shownRows = 24;
+var sched = {a:[], d:[]};
+
+function parseNum(str){
+  var v = parseFloat(str.replace(/[^\d.,]/g,'').replace(',','.').replace(/\s/g,''));
+  return isNaN(v) ? 0 : v;
+}
+function pluralYears(n){
+  n = Math.abs(n) % 100; var n1 = n % 10;
+  if (n > 10 && n < 20) return 'лет';
+  if (n1 > 1 && n1 < 5) return 'года';
+  if (n1 == 1) return 'год';
+  return 'лет';
+}
+function build(){
+  var n = years*12, i = rate/100/12;
+  ['a','d'].forEach(function(m){
+    var rows = [], bal = sNum;
+    if (m==='a'){
+      var A = (i>0) ? sNum*i*Math.pow(1+i,n)/(Math.pow(1+i,n)-1) : sNum/n;
+      for(var k=1;k<=n;k++){
+        var int_ = bal*i, debt = Math.min(A-int_, bal);
+        bal -= debt;
+        rows.push([k, A, int_, debt, Math.max(bal,0)]);
+      }
+    } else {
+      var base = sNum/n;
+      for(var k2=1;k2<=n;k2++){
+        var int2 = bal*i;
+        bal -= base;
+        rows.push([k2, base+int2, int2, base, Math.max(bal,0)]);
+      }
+    }
+    sched[m]=rows;
+  });
+  render();
+}
+function render(){
+  document.getElementById('yearsV').textContent = years + ' ' + pluralYears(years);
+  document.getElementById('rateV').textContent = rate.toLocaleString('ru-RU',{maximumFractionDigits:1}) + ' %';
+  var rows = sched[mode], n = rows.length;
+  var first = rows[0], last = rows[n-1];
+  var totalPay = 0, totalInt = 0;
+  rows.forEach(function(r){ totalPay+=r[1]; totalInt+=r[2]; });
+  var other = mode==='a' ? sched.d : sched.a;
+  var totOther = 0; other.forEach(function(r){ totOther+=r[2]; });
+
+  document.getElementById('p1').textContent = fmt(mode==='a' ? first[1] : (first[1]));
+  document.getElementById('p2').textContent = 'первый месяц';
+  document.getElementById('p3').textContent = fmt(last[1]);
+  document.getElementById('p3cap').textContent = mode==='a' ? 'Последний платёж' : 'Последний платёж';
+  document.getElementById('p4').textContent = mode==='a' ? 'равный всем' : 'меньше первого на ' + fmt(first[1]-last[1]);
+  document.getElementById('ov').textContent = fmt(totalInt);
+  document.getElementById('tot2').textContent = fmt(totalPay);
+  document.getElementById('save').textContent = fmt(Math.abs(totOther - totalInt));
+  document.getElementById('savecap').textContent = mode==='a'
+    ? 'Если выбрать дифференцированную схему — сэкономите'
+    : 'По сравнению с аннуитетной схемой вы переплатили';
+  var diff = totalInt - totOther;
+  var why = document.getElementById('why');
+  if (mode==='a'){
+    why.innerHTML = 'Почему так? Аннуитет — это «равные и удобные» платежи, но в первые годы почти половина платежа уходит на проценты, а не на погашение долга. За счёт этого переплата больше на <b>' + fmt(diff) + '</b>, зато платёж всегда одинаковый и его легче планировать.';
+  } else {
+    why.innerHTML = 'Почему так? Дифференцированная схема гасит долг равными частями, поэтому проценты начисляются на всё меньшую сумму. Переплата ниже на <b>' + fmt(-diff) + '</b>, но первые платежи ощутимо тяжелее последних.';
+  }
+  drawChart(rows);
+  renderTable(rows);
+}
+function renderTable(rows){
+  var tb = document.getElementById('tbody'), html='';
+  var lim = Math.min(shownRows, rows.length);
+  for(var k=0;k<lim;k++){
+    var r = rows[k];
+    html += '<tr><td>' + r[0] + '</td><td>' + fmt(r[1]) + '</td><td>' + fmt(r[2]) + '</td><td>' + fmt(r[3]) + '</td><td>' + fmt(r[4]) + '</td></tr>';
+  }
+  if (rows.length > lim) html += '<tr><td colspan="5" style="color:#8296a8;font-style:italic">… ещё ' + (rows.length - lim) + ' мес. (нажмите «Показать ещё год»)</td></tr>';
+  var last = rows[rows.length-1];
+  html += '<tr style="font-weight:700;background:#f4f8fc"><td>Итого</td><td colspan="2">' + fmt(rows.reduce(function(a,r){return a+r[1];},0)) + '</td><td colspan="2">переплата: ' + fmt(rows.reduce(function(a,r){return a+r[2];},0)) + '</td></tr>';
+  tb.innerHTML = html;
+}
+function showMore(){
+  shownRows += 12; render();
+  if (shownRows >= sched[mode].length) document.getElementById('more').style.display='none';
+}
+function setMode(m){
+  mode = m;
+  document.getElementById('btnA').classList.toggle('on', m==='a');
+  document.getElementById('btnD').classList.toggle('on', m==='d');
+  document.getElementById('more').style.display='';
+  shownRows = 24;
+  render();
+}
+function drawChart(rows){
+  var c = document.getElementById('chart'), ctx = c.getContext('2d');
+  var dpr = window.devicePixelRatio || 1;
+  var w = c.clientWidth, h = c.clientHeight;
+  c.width = w*dpr; c.height = h*dpr;
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+  var n = rows.length;
+  var step = Math.max(1, Math.ceil(n/48));
+  var pts = [];
+  for(var k=0;k<n;k+=step) pts.push(rows[k]);
+  if ((n-1) % step !== 0) pts.push(rows[n-1]);
+  var maxV = 0; pts.forEach(function(r){ maxV = Math.max(maxV, r[1]); });
+  maxV *= 1.05;
+  var pad = {t:10,b:20,l:6,r:6};
+  var cw = w-pad.l-pad.r, ch = h-pad.t-pad.b;
+  var bw = cw/pts.length;
+  pts.forEach(function(r,idx){
+    var hp = r[1]/maxV*ch, hi = r[2]/maxV*ch;
+    var x = pad.l + idx*bw;
+    ctx.fillStyle = '#9fc3ec';
+    ctx.fillRect(x, pad.t+ch-hp, Math.max(bw-1.5,1.5), hp);
+    ctx.fillStyle = '#1a5fb4';
+    ctx.fillRect(x, pad.t+ch-hp, Math.max(bw-1.5,1.5), Math.max(hi,1));
+  });
+  ctx.fillStyle = '#8296a8';
+  ctx.font = '10px sans-serif';
+  ctx.fillText('месяц 1 → ' + n, pad.l, h-4);
+}
+document.getElementById('years').addEventListener('input', function(e){ years = +e.target.value; build(); });
+document.getElementById('rate').addEventListener('input', function(e){ rate = +e.target.value; build(); });
+document.getElementById('s').addEventListener('input', function(e){ sNum = parseNum(e.target.value); build(); });
+document.getElementById('s').addEventListener('blur', function(e){ e.target.value = fmt(sNum); });
+document.getElementById('s').addEventListener('focus', function(e){ e.target.value = sNum; });
+window.addEventListener('resize', function(){ render(); });
+build();
+</script>
+</body>
+</html>
